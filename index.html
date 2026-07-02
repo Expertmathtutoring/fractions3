@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Fraction Operations: Visual Step-by-Step</title>
+<style>
+  body { font-family: sans-serif; margin: 40px; }
+  .diagram-row { display: flex; gap: 40px; margin: 20px 0; align-items: flex-start; }
+  .diagram-col { text-align: center; min-width: 160px; }
+  .multi-pies { display: flex; gap: 10px; justify-content: center; align-items: center; }
+  canvas { border: 1px solid #555; background: #fff; display: block; margin: 0 auto; }
+  .diagram-label { font-size: 18px; margin-top: 5px; }
+  #question { font-size: 26px; margin-bottom: 12px; }
+  #nextBtn, #nextQBtn { font-size: 22px; padding: 10px 40px; border-radius: 8px;
+    background: #1976d2; color: #fff; border: none; margin-top: 22px; box-shadow: 1px 1px 7px #9fc3e0;
+    cursor: pointer; transition: background 0.2s; }
+  #nextBtn:hover, #nextQBtn:hover { background: #1565c0; }
+</style>
+</head>
+<body>
+
+<h2>Visual Fraction Addition & Subtraction: All Steps Together</h2>
+<div id="question"></div>
+<div class="diagram-row" id="diagramRow">
+  <div class="diagram-col">
+    <div>First Fraction</div>
+    <canvas id="pie1" width="160" height="160"></canvas>
+    <div id="label1" class="diagram-label"></div>
+  </div>
+  <div class="diagram-col">
+    <div>Second Fraction</div>
+    <canvas id="pie2" width="160" height="160"></canvas>
+    <div id="label2" class="diagram-label"></div>
+  </div>
+  <div class="diagram-col" id="colEquiv1" style="display:none;">
+    <div>First Fraction<br><span style="font-size:15px;">(Common Denominator)</span></div>
+    <canvas id="pie1e" width="160" height="160"></canvas>
+    <div id="label1e" class="diagram-label"></div>
+  </div>
+  <div class="diagram-col" id="colEquiv2" style="display:none;">
+    <div>Second Fraction<br><span style="font-size:15px;">(Common Denominator)</span></div>
+    <canvas id="pie2e" width="160" height="160"></canvas>
+    <div id="label2e" class="diagram-label"></div>
+  </div>
+  <div class="diagram-col" id="colAnswer" style="display:none;">
+    <div>Combined Answer<br><span style="font-size:15px;">(Common Denominator)</span></div>
+    <div id="multiAnswer"></div>
+    <div id="labelCommonAnswer" class="diagram-label"></div>
+  </div>
+</div>
+<button id="nextBtn">Next</button>
+<button id="nextQBtn" style="display:none;">Next Question</button>
+
+<script>
+function gcd(a, b) { return b === 0 ? a : gcd(b, a % b);}
+function lcm(a, b) {return Math.abs(a * b) / gcd(a, b);}
+function randomFraction() {
+  const den = [2,3,4,5,6,8,10][Math.floor(Math.random()*7)];
+  let num = Math.floor(Math.random()*(den - 1)) + 1;
+  return [num, den];
+}
+function drawPieSections(canvasId, numer, denom, totalDen, fillColor, zeroPie=false) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  if (zeroPie) {
+    // Draw empty pie
+    ctx.beginPath();
+    ctx.arc(80,80,70,0,2*Math.PI);
+    ctx.fillStyle = "#eee";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle="#555";
+    ctx.stroke();
+    return;
+  }
+
+  let fillPosColor = fillColor;
+  let fillNegColor = "#ef9a9a";
+  let slices = Math.abs(Math.round(numer * totalDen / denom));
+  let isNegative = numer < 0;
+
+  let startAngle = -Math.PI/2;
+  for(let i=0; i<totalDen; i++) {
+    ctx.beginPath();
+    ctx.moveTo(80,80);
+    ctx.arc(80,80,70,startAngle,startAngle+2*Math.PI/totalDen,false);
+    ctx.lineTo(80,80);
+    ctx.closePath();
+    if (isNegative && i < slices) ctx.fillStyle = fillNegColor;
+    else if (!isNegative && i < slices) ctx.fillStyle = fillPosColor;
+    else ctx.fillStyle = "#eee";
+    ctx.fill();
+    ctx.strokeStyle="#555";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    startAngle += 2*Math.PI/totalDen;
+  }
+  ctx.beginPath();
+  ctx.arc(80,80,70,0,2*Math.PI);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle="#555";
+  ctx.stroke();
+}
+
+// Improper fraction answer: draw whole pie(s) plus the fractional part
+function renderAnswerDiagram(numer, denom, fillColor, zeroPie=false) {
+  const container = document.getElementById("multiAnswer");
+  container.innerHTML = "";
+  // Zero case:
+  if(zeroPie) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 160; canvas.height = 160;
+    container.appendChild(canvas);
+    drawPieSections(canvas.id = "pieAnswerZero", 0, 1, 1, "#eee", true);
+    return;
+  }
+  let absNum = Math.abs(numer);
+  let isNegative = numer < 0;
+  let whole = Math.floor(absNum / denom);
+  let rem = absNum % denom;
+  let index=0;
+
+  // Draw whole pies
+  for(let w=0; w<whole; w++) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 160; canvas.height = 160;
+    container.appendChild(canvas);
+    drawPieSections(canvas.id = "pieAWhole"+index, (isNegative ? -denom : denom), denom, denom, (isNegative ? "#ef9a9a" : fillColor));
+    index++;
+  }
+  // Draw leftover pie
+  if(rem > 0) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 160; canvas.height = 160;
+    container.appendChild(canvas);
+    drawPieSections(canvas.id = "pieARemain"+index, (isNegative ? -rem : rem), denom, denom, (isNegative ? "#ef9a9a" : fillColor));
+  }
+}
+
+let frac1, frac2, op, commonDen, eqNum1, eqNum2, commonResultNum;
+
+function newQuestion(){
+  frac1 = randomFraction();
+  frac2 = randomFraction();
+  op = Math.random() < 0.5 ? '+' : '-';
+  commonDen = lcm(frac1[1], frac2[1]);
+  eqNum1 = frac1[0] * (commonDen / frac1[1]);
+  eqNum2 = frac2[0] * (commonDen / frac2[1]);
+  commonResultNum = op === "+" ? eqNum1 + eqNum2 : eqNum1 - eqNum2;
+
+  document.getElementById('question').textContent =
+    `Question: ${frac1[0]}/${frac1[1]} ${op} ${frac2[0]}/${frac2[1]}`
+    + ` (Common Denominator: ${commonDen})`;
+
+  drawPieSections('pie1', frac1[0], frac1[1], frac1[1], "#90caf9");
+  drawPieSections('pie2', frac2[0], frac2[1], frac2[1], "#c8e6c9");
+  document.getElementById('label1').textContent = `${frac1[0]}/${frac1[1]}`;
+  document.getElementById('label2').textContent = `${frac2[0]}/${frac2[1]}`;
+
+  // Hide equivalents and answer
+  document.getElementById('colEquiv1').style.display = 'none';
+  document.getElementById('colEquiv2').style.display = 'none';
+  document.getElementById('colAnswer').style.display = 'none';
+  document.getElementById('nextBtn').style.display = '';
+  document.getElementById('nextQBtn').style.display = 'none';
+  document.getElementById('multiAnswer').innerHTML = "";
+}
+
+document.getElementById('nextBtn').onclick = function(){
+  // Show equivalent fractions
+  drawPieSections('pie1e', eqNum1, commonDen, commonDen, "#90caf9");
+  drawPieSections('pie2e', eqNum2, commonDen, commonDen, "#c8e6c9");
+  document.getElementById('label1e').textContent = `${eqNum1}/${commonDen}`;
+  document.getElementById('label2e').textContent = `${eqNum2}/${commonDen}`;
+  document.getElementById('colEquiv1').style.display = 'block';
+  document.getElementById('colEquiv2').style.display = 'block';
+
+  // Answer diagram
+  document.getElementById('colAnswer').style.display = 'block';
+  let label = "";
+  if(commonResultNum === 0) {
+    renderAnswerDiagram(0, 1, "#ffd54f", true);
+    label = "0  or  0/"+commonDen;
+  } else {
+    let whole = Math.floor(Math.abs(commonResultNum)/commonDen);
+    let rem = Math.abs(commonResultNum)%commonDen;
+    let isNeg = commonResultNum < 0;
+    // Prepare label
+    if(whole > 0 && rem > 0) {
+      label = (isNeg?"-":"") + whole + " and " + rem + "/" + commonDen;
+    } else if(whole > 0 && rem==0) {
+      label = (isNeg?"-":"") + whole;
+    } else if(whole==0) {
+      label = (isNeg?"-":"") + rem + "/" + commonDen;
+    }
+    renderAnswerDiagram(commonResultNum, commonDen, "#ffd54f", false);
+  }
+  document.getElementById('labelCommonAnswer').textContent = label;
+  document.getElementById('nextBtn').style.display = 'none';
+  document.getElementById('nextQBtn').style.display = '';
+};
+
+document.getElementById('nextQBtn').onclick = newQuestion;
+
+// Initialize
+window.onload = newQuestion;
+</script>
+</body>
+</html>
